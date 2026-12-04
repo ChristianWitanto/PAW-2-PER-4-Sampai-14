@@ -21,7 +21,7 @@ router.post('/upload', upload.single('file'), UploadController.store)
 
 router.post('/sign-up', AuthController.register) 
 router.post('/sign-in', AuthController.login) 
-router.use(authenticateJwt) // Apply JWT authentication middleware to all routes below
+//router.use(authenticateJwt) // Apply JWT authentication middleware to all routes below
 
 router.get('/fakultas',FakultasController.index)
 router.get("/fakultas/:id",FakultasController.show)

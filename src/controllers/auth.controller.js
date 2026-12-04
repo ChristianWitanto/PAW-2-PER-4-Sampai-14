@@ -39,6 +39,7 @@ class AuthController {
           res,
           status: 409,
           message: 'Name atau email sudah digunakan',
+          error
         })
       }
 
