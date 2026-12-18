@@ -1,103 +1,95 @@
-import UserModel from '../model/user.model.js'
+import UserModel from '../models/user.model.js'
 import { loginSchema, registerSchema } from '../schemas/auth.schema.js'
 import { PasswordHelper } from '../utils/bcrypt.js'
 import { JwtHelper } from '../utils/jwt.js'
 import { apiResponse, apiResponseValidation } from '../utils/response.js'
 
 class AuthController {
-  static async register(req, res, next) {
+  static async register(req, res) {
     const result = registerSchema.safeParse(req.body)
 
     if (!result.success) {
-      return apiResponseValidation({ res, errors: result.error })
+      return apiResponseValidation({
+        res,
+        errors: result.error,
+      })
     }
 
     const { name, email, password } = result.data
 
-    try {
-      const newUser = await UserModel.create({
-        name,
-        email,
-        password: await PasswordHelper.hash(password),
-      })
+    const newUser = await UserModel.create({
+      name,
+      email,
+      password: await PasswordHelper.hash(password),
+    })
 
-      return apiResponse({
-        res,
-        status: 201,
-        message: 'Register berhasil',
-        data: {
-          user: {
-            _id: newUser._id,
-            name: newUser.name,
-            email: newUser.email,
-          },
+    return apiResponse({
+      res,
+      status: 201,
+      message: 'Register berhasil',
+      data: {
+        user: {
+          _id: newUser._id,
+          name,
+          email,
         },
-      })
-    } catch (error) {
-      if (error.code === 11000) {
-        return apiResponse({
-          res,
-          status: 409,
-          message: 'Name atau email sudah digunakan',
-          error
-        })
-      }
-
-      return next(error)
-    }
+      },
+    })
   }
 
-  static async login(req, res, next) {
+  static async login(req, res) {
     const result = loginSchema.safeParse(req.body)
 
     if (!result.success) {
-      return apiResponseValidation({ res, errors: result.error })
+      return apiResponseValidation({
+        res,
+        errors: result.error,
+      })
     }
 
     const { email, password } = result.data
 
-    try {
-      const user = await UserModel.findOne({ email }).select('+password')
+    const user = await UserModel.findOne({
+      email,
+    }).select('+password')
 
-      if (!user) {
-        return apiResponse({
-          res,
-          status: 401,
-          message: 'Email atau password tidak valid',
-        })
-      }
-
-      const passwordIsValid = await PasswordHelper.compare(password, user.password)
-      console.log(password)
-      console.log(user.password)
-
-      if (!passwordIsValid) {
-        return apiResponse({
-          res,
-          status: 401,
-          message: 'Email atau password tidak valid',
-        })
-      }
-
-      const accessToken = await JwtHelper.sign({ sub: user._id.toString() })
-
+    if (!user) {
       return apiResponse({
         res,
-        status: 200,
-        message: 'Login berhasil',
-        data: {
-          user: {
-            _id: user._id,
-            name: user.name,
-            email: user.email,
-          },
-          access_token: accessToken,
-          token_type: 'Bearer',
-        },
+        status: 401,
+        message: 'Email atau password tidak valid',
       })
-    } catch (error) {
-      return next(error)
     }
+
+    const passwordIsValid = await PasswordHelper.compare(password, user.password)
+    console.log(password)
+    console.log(user.password)
+
+    if (!passwordIsValid) {
+      return apiResponse({
+        res,
+        status: 401,
+        message: 'Email atau password tidak valid',
+      })
+    }
+
+    const accessToken = await JwtHelper.sign({
+      sub: user._id.toString(),
+    })
+
+    return apiResponse({
+      res,
+      status: 200,
+      message: 'Login berhasil',
+      data: {
+        user: {
+          _id: user._id,
+          name: user.name,
+          email: user.email,
+        },
+        access_token: accessToken,
+      },
+    })
   }
 }
 
